@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>📞 Polizei Ganterbach</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+
+body{
+background:#222;
+font-family:-apple-system,BlinkMacSystemFont,Arial;
+display:flex;
+justify-content:center;
+padding:20px;
+}
+
+.phone{
+width:360px;
+height:640px;
+background:black;
+border-radius:30px;
+box-shadow:0 0 40px #000;
+display:flex;
+flex-direction:column;
+overflow:hidden;
+}
+
+.header{
+background:#111;
+padding:14px;
+text-align:center;
+color:#9ddcff;
+font-weight:bold;
+}
+
+.chat{
+flex:1;
+padding:12px;
+overflow-y:auto;
+background:#0d0d0d;
+}
+
+.msg{
+max-width:80%;
+padding:10px;
+margin:8px 0;
+border-radius:12px;
+font-size:14px;
+}
+
+.user{
+background:#1e90ff;
+color:white;
+margin-left:auto;
+}
+
+.polizei{
+background:#222;
+color:#9ddcff;
+}
+
+.input{
+display:flex;
+background:#111;
+padding:10px;
+}
+
+input{
+flex:1;
+padding:10px;
+border-radius:20px;
+border:none;
+}
+
+button{
+margin-left:6px;
+border-radius:20px;
+border:none;
+padding:10px;
+cursor:pointer;
+}
+
+.start{
+position:absolute;
+top:40%;
+left:50%;
+transform:translate(-50%,-50%);
+background:#111;
+color:white;
+padding:20px;
+border-radius:10px;
+text-align:center;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="phone">
+
+<div class="header">📻 Regionalpolizei Ganterbach</div>
+
+<div id="chat" class="chat"></div>
+
+<div class="input">
+<input id="input" placeholder="Nachricht schreiben…">
+<button onclick="send()">Senden</button>
+</div>
+
+</div>
+
+<div id="start" class="start">
+<p>📻 Funkverbindung herstellen</p>
+<button onclick="startSystem()">Verbinden</button>
+</div>
+
+<script>
+
+let voices=[]
+let audioEnabled=false
+
+speechSynthesis.onvoiceschanged=()=>{
+voices=speechSynthesis.getVoices()
+}
+
+// Chat
+
+const chat=document.getElementById("chat")
+const input=document.getElementById("input")
+
+function add(text,cls){
+
+const d=document.createElement("div")
+d.className="msg "+cls
+d.innerText=text
+
+chat.appendChild(d)
+chat.scrollTop=chat.scrollHeight
+
+if(cls==="polizei") speak(text)
+
+}
+
+// Funk Start
+
+function startSystem(){
+
+audioEnabled=true
+document.getElementById("start").style.display="none"
+
+add("Hier spricht Polizeihauptmeister Jordan von der Regionalpolizei Ganterbach. Wie kann ich helfen?","polizei")
+
+}
+
+// Polizeifunk Geräusch
+
+function radioNoise(){
+
+if(!audioEnabled) return
+
+const ctx=new(window.AudioContext||window.webkitAudioContext)()
+
+const buffer=ctx.createBuffer(1,ctx.sampleRate*0.2,ctx.sampleRate)
+const data=buffer.getChannelData(0)
+
+for(let i=0;i<data.length;i++){
+data[i]=(Math.random()*2-1)*0.5
+}
+
+const src=ctx.createBufferSource()
+src.buffer=buffer
+
+const filter=ctx.createBiquadFilter()
+filter.type="bandpass"
+filter.frequency.value=1200
+
+src.connect(filter)
+filter.connect(ctx.destination)
+
+src.start()
+
+}
+
+// Stimme
+
+function speak(text){
+
+if(!audioEnabled) return
+
+radioNoise()
+
+setTimeout(()=>{
+
+const u=new SpeechSynthesisUtterance(text)
+
+u.lang="de-DE"
+
+let voice=
+voices.find(v=>v.name.includes("Markus"))||
+voices.find(v=>v.lang.includes("de"))||
+voices[0]
+
+if(voice) u.voice=voice
+
+// Flüstern bei geheim
+
+if(text.includes("unter uns")||text.includes("inoffiziell")){
+
+u.volume=0.4
+u.rate=0.75
+u.pitch=0.5
+
+}else{
+
+u.rate=0.9
+u.pitch=0.7
+
+}
+
+speechSynthesis.cancel()
+speechSynthesis.speak(u)
+
+},200)
+
+}
+
+// Hinweise
+
+const hints={
+
+verdacht:[
+
+"Mehrere Personen waren zur Tatzeit auf dem Campingplatz.",
+"Ein Camper hat einen Streit gehört.",
+"Ein Verdächtiger wirkt auffallend nervös.",
+"Ein Gast hat jemanden Richtung Wald laufen sehen.",
+"Einige Aussagen widersprechen sich."
+
+],
+
+beweise:[
+
+"Beim Opfer wurde ein Tagebuch gefunden.",
+"Ein zerbrochenes Glas lag beim Zelt.",
+"Es wurden Fussabdrücke entdeckt.",
+"Ein Handyvideo könnte wichtig sein.",
+"Ein Gegenstand fehlt offenbar."
+
+],
+
+tatzeit:[
+
+"Die Tat dürfte am frühen Abend passiert sein.",
+"Ein Fischer hat später die Leiche entdeckt.",
+"Ein Camper hörte einen lauten Knall.",
+"Die Lichtverhältnisse spielen eine Rolle.",
+"Die Forensik arbeitet noch."
+
+],
+
+ort:[
+
+"Der Campingplatz liegt ruhig im Gantertal.",
+"Der Tatort liegt nahe einem kleinen Bach.",
+"Ein Waldstück grenzt an den Platz.",
+"Einige Stellplätze waren leer.",
+"Die Kameras waren leider defekt."
+
+]
+
+}
+
+const jokes=[
+
+"Im Wallis kennt man sich… meistens.",
+"Die Berge sind still, die Camper weniger.",
+"Man sagt die Alpen verraten nichts.",
+"Hier oben hört man jeden Streit.",
+"Ein Mord zwischen Zelten… selten."
+
+]
+
+let asked={}
+
+// Antwort Logik
+
+function crimeResponse(q){
+
+const t=q.toLowerCase()
+
+if(t.includes("passwort"))
+return "Das kann ich nicht sagen. Schauen Sie doch im FAQ der Polizei Webseite."
+
+let cat=""
+
+if(t.includes("verdächtig")||t.includes("wer"))
+cat="verdacht"
+
+else if(t.includes("beweis"))
+cat="beweise"
+
+else if(t.includes("wann")||t.includes("tatzeit"))
+cat="tatzeit"
+
+else if(t.includes("wo")||t.includes("ort"))
+cat="ort"
+
+if(cat){
+
+asked[cat]=asked[cat]||0
+
+const i=asked[cat]
+
+const hint=hints[cat][i]||hints[cat][hints[cat].length-1]
+
+asked[cat]=Math.min(i+1,hints[cat].length-1)
+
+const joke=jokes[Math.floor(Math.random()*jokes.length)]
+
+return hint+" "+joke
+
+}
+
+return "Interessante Frage, aber konzentrieren wir uns lieber auf den Fall."
+
+}
+
+// Nachricht senden
+
+function send(){
+
+const text=input.value.trim()
+
+if(!text) return
+
+input.value=""
+
+add(text,"user")
+
+setTimeout(()=>{
+
+const answer=crimeResponse(text)
+
+add(answer,"polizei")
+
+},500)
+
+}
+
+</script>
+
+</body>
+</html>
